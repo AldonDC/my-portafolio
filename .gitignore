@@ -4,3 +4,4 @@ dist
 *.local
 source-media
 .vercel
+.env*
