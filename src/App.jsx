@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { content, galleryMedia, heroMedia, links, paperFigure, photos, projectMedia } from './data.js'
+import { content, heroPoster, links, logos, paperFigure, photos } from './data.js'
+import Fleet from './components/Fleet.jsx'
+import LidarScene from './components/LidarScene.jsx'
+import NextStop from './components/NextStop.jsx'
 import Photo from './components/Photo.jsx'
+import Projects from './components/Projects.jsx'
 import Section from './components/Section.jsx'
 import SkillIcon from './components/SkillIcon.jsx'
-import Video from './components/Video.jsx'
+import Tags from './components/Tags.jsx'
 
 const store = {
   get(key) { try { return localStorage.getItem(key) } catch { return null } },
@@ -23,11 +27,12 @@ function effectiveTheme() {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-const NAV = ['about', 'experience', 'projects', 'research', 'skills', 'contact']
+const NAV = ['about', 'projects', 'experience', 'research', 'skills', 'contact']
 
 export default function App() {
   const [lang, setLang] = useState(initialLang)
   const [theme, setTheme] = useState(effectiveTheme)
+  const [filter, setFilter] = useState('all')
   const t = content[lang]
 
   useEffect(() => {
@@ -58,21 +63,21 @@ export default function App() {
     }).catch(() => { /* transition skipped (rapid clicks or hidden tab): theme is already applied */ })
   }
 
+  const goToProject = (id) => {
+    flushSync(() => setFilter('all')) // the project may be filtered out
+    document.getElementById(`project-${id}`).scrollIntoView()
+  }
+
   return (
     <>
-      <a className="skip" href="#main">Skip to content</a>
+      <a className="skip" href="#main">{t.ui.skip}</a>
       <header className="topbar">
         <nav className="wrap nav" aria-label="Primary">
-          <a className="brand" href="#top">alfonso<span>_</span>solis</a>
           <ul className="nav-links">
-            {NAV.map((key) => (
-              <li key={key}><a href={`#${key}`}>{t.nav[key]}</a></li>
-            ))}
+            {NAV.map((key) => <li key={key}><a href={`#${key}`}>{t.nav[key]}</a></li>)}
           </ul>
           <div className="nav-tools">
-            <button className="tool" onClick={() => setLang(lang === 'en' ? 'es' : 'en')} aria-label={t.ui.langLabel} title={t.ui.langLabel}>
-              {t.ui.lang}
-            </button>
+            <button className="tool" onClick={() => setLang(lang === 'en' ? 'es' : 'en')} aria-label={t.ui.langLabel} title={t.ui.langLabel}>{t.ui.lang}</button>
             <button className="tool" onClick={toggleTheme} aria-label={t.ui.theme} title={t.ui.theme}>
               {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
             </button>
@@ -80,116 +85,95 @@ export default function App() {
         </nav>
       </header>
 
-      <main id="main" className="wrap">
-        <Hero t={t} />
-        <Stats items={t.stats} />
-
-        <Section id="about" index={1} eyebrow="about" title={t.about.title}>
-          <div className="about">
-            <div className="about-text">
-              <div className="person">
-                <Photo src={photos.profile} alt={t.about.photoAlt} className="portrait" />
-                <div>
-                  <strong>Alfonso Solís Díaz</strong>
-                  <span>{t.about.photoCaption}</span>
+      <main id="main">
+        <section className="hero" id="top">
+          <LidarScene poster={heroPoster} />
+          <div className="wrap hero-copy">
+            <h1>Alfonso<br />Solís Díaz</h1>
+            <div className="hero-foot">
+              <div>
+                <p className="lede">{t.hero.lede}</p>
+                <div className="cta">
+                  <a className="btn btn-primary" href="#projects">{t.hero.ctaWork}</a>
+                  {links.cv && <a className="btn" href={links.cv} download>{t.hero.ctaCv}</a>}
+                  <a className="btn" href="#contact">{t.hero.ctaContact}</a>
                 </div>
               </div>
-              {t.about.body.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}
+              <a className="hero-next" href="#next">
+                <img src={logos.ualberta} alt="University of Alberta" />
+                <span><small>{t.hero.next.when}</small><strong>{t.hero.next.title}</strong><small>{t.hero.next.place}</small></span>
+              </a>
             </div>
-            <dl className="facts">
-              {t.about.facts.map(([k, v]) => (
-                <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-              ))}
-            </dl>
+            <p className="hero-hint">{t.hero.drag}</p>
+          </div>
+        </section>
+
+        <ul className="stats wrap">
+          {t.stats.map((s) => <li key={s.k}><strong>{s.k}</strong><span>{s.v}</span></li>)}
+        </ul>
+
+        <Section id="about" title={t.about.title}>
+          <div className="about">
+            <Photo src={photos.profile} alt={t.about.photoAlt} className="portrait" />
+            <div className="prose">{t.about.body.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}</div>
+            <Rows items={t.about.facts} />
           </div>
         </Section>
 
-        <Section id="experience" index={2} eyebrow="experience" title={t.experience.title}>
-          <ol className="timeline">
+        <NextStop t={t.next} goals={<Rows items={t.next.goals} />} />
+
+        <Section id="fleet" title={t.fleet.title}>
+          <Fleet key={lang} items={t.fleet.items} onPick={goToProject} />
+        </Section>
+
+        <Section id="projects" title={t.projects.title}>
+          <Projects t={t} filter={filter} onFilter={setFilter} />
+        </Section>
+
+        <Section id="experience" title={t.experience.title}>
+          <ol className="route">
             {t.experience.items.map((job) => (
-              <li key={job.org} className={job.current ? 'is-current' : undefined}>
-                <div className="tl-when">
-                  <span>{job.date}</span>
-                  <span className="tl-place">{job.place}</span>
-                </div>
-                <div className="tl-body">
+              <li key={job.org} className={job.goal ? 'is-goal' : job.current ? 'is-current' : undefined}>
+                <div className="route-when">{job.date}<span>{job.place}</span>{job.goal && <img className="goal-logo" src={logos.ualberta} alt="" />}</div>
+                <div>
                   <h3>{job.org}</h3>
-                  <p className="tl-role">{job.role}</p>
-                  <ul>{job.points.map((p) => <li key={p.slice(0, 24)}>{p}</li>)}</ul>
-                  <Chips items={job.tags} />
+                  <p className="route-role">{job.role}</p>
+                  <ul className="points">{job.points.map((p) => <li key={p.slice(0, 24)}>{p}</li>)}</ul>
+                  {job.tags.length > 0 && <Tags items={job.tags} />}
                 </div>
               </li>
             ))}
           </ol>
         </Section>
 
-        <Section id="projects" index={3} eyebrow="projects" title={t.projects.title}>
-          <div className="projects">
-            {t.projects.items.map((p) => <Project key={p.id} p={p} codeLabel={t.ui.code} />)}
-          </div>
-        </Section>
-
-        <Section id="field" index={4} eyebrow="field_tests" title={t.field.title}>
-          <p className="intro">{t.field.intro}</p>
-          <div className="gallery">
-            {t.field.items.map((item) => {
-              const media = galleryMedia[item.id]
-              return (
-                <figure key={item.id} className="tile">
-                  {media.video
-                    ? <Video src={media.video} poster={media.poster} label={item.caption} />
-                    : <img src={media.img} alt={item.caption} loading="lazy" />}
-                  <figcaption><b>{item.tag}</b>{item.caption}</figcaption>
-                </figure>
-              )
-            })}
-          </div>
-        </Section>
-
-        <Section id="research" index={5} eyebrow="research" title={t.research.title}>
+        <Section id="research" title={t.research.title}>
           <article className="pub">
-            <span className="badge">{t.research.badge}</span>
-            <div>
-              <h3>“{t.research.paper}”</h3>
-              <p className="pub-venue">{t.research.venue}</p>
+            <div className="prose">
+              <h3>{t.research.paper}</h3>
+              <p className="pub-venue">{t.research.badge} · {t.research.venue}</p>
               <p>{t.research.note}</p>
-              <p className="pub-pipeline">{t.research.pipeline}</p>
-              <figure className="pub-figure">
-                <img src={paperFigure} alt={t.research.figCaption} loading="lazy" />
-                <figcaption>{t.research.figCaption}</figcaption>
-              </figure>
-              <a className="link-arrow" href={links.doi} target="_blank" rel="noreferrer">
-                {t.research.cta} <span aria-hidden="true">→</span>
-              </a>
-              <p className="doi mono">DOI: 10.1109/LARS69345.2025.11272964</p>
+              <p>{t.research.pipeline}</p>
+              <a className="btn" href={links.doi} target="_blank" rel="noreferrer">{t.research.cta}</a>
             </div>
+            <figure>
+              <img src={paperFigure} alt={t.research.figCaption} loading="lazy" />
+              <figcaption>{t.research.figCaption}</figcaption>
+            </figure>
           </article>
         </Section>
 
-        <Section id="skills" index={6} eyebrow="skills" title={t.skills.title}>
-          <div className="stack">
+        <Section id="skills" title={t.skills.title}>
+          <dl className="skills">
             {t.skills.groups.map(([group, items]) => (
               <div key={group}>
-                <h3>{group}</h3>
-                <ul>{items.map((s) => <li key={s}><SkillIcon name={s} />{s}</li>)}</ul>
+                <dt>{group}</dt>
+                <dd><ul>{items.map((s) => <li key={s}><SkillIcon name={s} />{s}</li>)}</ul></dd>
               </div>
             ))}
-          </div>
+          </dl>
         </Section>
 
-        <Section id="next" index={7} eyebrow="goal_pose" title={t.next.title}>
-          <div className="next">
-            <div>{t.next.body.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}</div>
-            <ul className="goals">
-              {t.next.goals.map(([k, v]) => (
-                <li key={k}><b>{k}</b><span>{v}</span></li>
-              ))}
-            </ul>
-          </div>
-        </Section>
-
-        <Section id="contact" index={8} eyebrow="contact" title={t.contact.title}>
-          <p className="intro">{t.contact.intro}</p>
+        <Section id="contact" title={t.contact.title} intro={t.contact.intro}>
           <div className="contact">
             <ContactCard label={t.contact.email} href={`mailto:${links.email}`} text={links.email} />
             {links.linkedin && <ContactCard label="LinkedIn" href={links.linkedin} text={prettyUrl(links.linkedin)} external />}
@@ -207,79 +191,15 @@ export default function App() {
   )
 }
 
-function Hero({ t }) {
-  return (
-    <section className="hero" id="top">
-      <div className="hero-copy">
-        <span className="status"><i aria-hidden="true" />{t.hero.status}</span>
-        <h1>Alfonso<br />Solís Díaz<span className="dot">.</span></h1>
-        <p className="role">{t.hero.role}</p>
-        <p className="lede">{t.hero.lede}</p>
-        <div className="cta">
-          <a className="btn btn-primary" href="#projects">{t.hero.ctaWork}</a>
-          {links.cv && <a className="btn" href={links.cv} download>{t.hero.ctaCv}</a>}
-          <a className="btn btn-ghost" href="#contact">{t.hero.ctaContact}</a>
-        </div>
-      </div>
-      <figure className="hero-media">
-        <Video src={heroMedia.src} poster={heroMedia.poster} label={t.hero.mediaLabel} />
-        <span className="media-tag media-tag--top">/map · sensor_msgs/PointCloud2</span>
-        <figcaption>
-          <strong>{t.hero.mediaTitle}</strong>
-          <span>{t.hero.mediaCaption}</span>
-        </figcaption>
-      </figure>
-    </section>
-  )
-}
-
-function Stats({ items }) {
-  return (
-    <ul className="stats" aria-label="Highlights">
-      {items.map((s) => (
-        <li key={s.k}><strong>{s.k}</strong><span>{s.v}</span></li>
-      ))}
-    </ul>
-  )
-}
-
-function Project({ p, codeLabel }) {
-  const media = projectMedia[p.id] ?? {}
-  return (
-    <article className={`proj${p.feature ? ' proj--feature' : ''}`}>
-      {media.video ? (
-        <figure className="proj-img proj-video">
-          <Video src={media.video} poster={media.poster} label={p.caption} />
-          {p.caption && <figcaption>{p.caption}</figcaption>}
-        </figure>
-      ) : (
-        <Photo src={media.img} alt={p.title} className={`proj-img${media.paper ? ' proj-img--paper' : ''}`} />
-      )}
-      <div className="proj-main">
-        <div className="meta"><span>{p.context}</span><span>{p.year}</span></div>
-        <h3>{p.title}</h3>
-        <p>{p.desc}</p>
-        {p.points && <ul className="proj-points">{p.points.map((x) => <li key={x}>{x}</li>)}</ul>}
-        <Chips items={p.chips} />
-        {media.repo && (
-          <a className="link-arrow" href={media.repo} target="_blank" rel="noreferrer">
-            {codeLabel} <span aria-hidden="true">→</span>
-          </a>
-        )}
-      </div>
-    </article>
-  )
-}
-
-function Chips({ items }) {
-  return <div className="chips">{items.map((c) => <span key={c}>{c}</span>)}</div>
+function Rows({ items }) {
+  return <dl className="rows">{items.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
 }
 
 function ContactCard({ label, href, text, external, download }) {
   return (
     <a className="contact-card" href={href} {...(external && { target: '_blank', rel: 'noreferrer' })} {...(download && { download: true })}>
-      <span className="contact-label">{label}</span>
-      <span className="contact-value">{text}</span>
+      <span>{label}</span>
+      <strong>{text}</strong>
     </a>
   )
 }

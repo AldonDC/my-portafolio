@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 // Muted looping clip that only plays while on screen. With reduced motion it stays on the poster.
-export default function Video({ src, poster, label, className }) {
+export default function Video({ src, poster, label, style }) {
   const ref = useRef(null)
 
   useEffect(() => {
@@ -18,7 +18,7 @@ export default function Video({ src, poster, label, className }) {
   return (
     <video
       ref={ref}
-      className={className}
+      style={style}
       src={src}
       poster={poster}
       aria-label={label}
