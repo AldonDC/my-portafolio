@@ -6,7 +6,7 @@ export const asset = (path) => import.meta.env.BASE_URL + path
 // Leave a link empty ('') to hide its card.
 export const links = {
   email: 'alfonsosolisdiaz09@gmail.com',
-  linkedin: '', // e.g. 'https://www.linkedin.com/in/your-profile'
+  linkedin: 'https://www.linkedin.com/in/alfonso-solis-diaz',
   github: 'https://github.com/AldonDC',
   cv: '', // e.g. asset('Alfonso_Solis_Diaz_CV.pdf') once the PDF is in /public
   doi: 'https://doi.org/10.1109/LARS69345.2025.11272964',
@@ -44,7 +44,7 @@ export const projectMedia = {
   tello: { tags: ['drones', 'twins'], media: [img('projects/tello-station')] },
   puzzlebotlab: {
     tags: ['amr', 'perception'],
-    media: ['lab', 'line', 'intersection', 'signs'].map((n) => img(`projects/puzzlebot-${n}`)),
+    media: [video('puzzlebot-line'), ...['lab', 'line', 'intersection', 'signs'].map((n) => img(`projects/puzzlebot-${n}`))],
     repo: repo('puzzlebot-ros2-control'),
   },
   roboracer: { tags: ['amr', 'perception', 'twins'], media: [video('roboracer-qcar'), video('roboracer-sim'), img('gallery/qcar-track')], repo: repo('roboracer-autonomous-stack') },
@@ -54,11 +54,12 @@ export const projectMedia = {
   qcar2: { tags: ['amr', 'twins'], media: [{ sim: 'qcar2' }, img('projects/qcar2-track')], repo: repo('acc-qcar2-autonomy') },
   edge: { tags: ['perception', 'embedded'], media: [img('projects/nuclea-wall'), img('projects/nuclea-search')] },
   pioneer: { tags: ['amr', 'perception', 'twins'], media: [img('projects/pioneer-coppelia'), { sim: 'pioneer' }, img('projects/pioneer-ros2')], repo: repo('ros2_p3dx_vision') },
+  rescue: { tags: ['amr', 'twins'], media: [{ sim: 'rescue' }, img('projects/rescue-map')] },
   tractor: { tags: ['amr', 'embedded'], media: [video('tractor-nav'), { sim: 'tractorBus' }, img('projects/tractor-1'), img('projects/tractor-2')], repo: repo('stm32-autonomous-tractor') },
 }
 
 const en = {
-  nav: { about: 'about', experience: 'experience', projects: 'projects', research: 'research', skills: 'skills', contact: 'contact' },
+  nav: { lab: 'lab', about: 'about', experience: 'experience', projects: 'projects', research: 'research', skills: 'skills', contact: 'contact' },
   hero: {
     role: 'Robotics Engineer · Autonomous Vehicles · R&D',
     lede: 'I build autonomous mobile robots (AMRs) and ground vehicles across the full stack: from motor-control PCBs and CAN-bus electronics to ROS2 perception, 3D SLAM and path planning.',
@@ -69,10 +70,10 @@ const en = {
     ctaContact: 'Get in touch',
   },
   stats: [
-    { k: 'University of Alberta', v: 'Admitted, thesis-based MSc' },
-    { k: 'IEEE LARS 2025', v: 'Peer-reviewed paper · first author' },
-    { k: 'VLP-16 · RTK GPS', v: 'Sensor fusion for 3D SLAM' },
-    { k: 'CAN master–slave', v: 'Custom motor-control PCBs' },
+    { k: '~500 m', v: 'campus loop mapped in 3D with a VLP-16 LiDAR and RTK GPS' },
+    { k: '50 Hz', v: 'Pure Pursuit control on the physical QCar' },
+    { k: '4 of 4', v: 'waypoints reached by the tractor on its own' },
+    { k: '500 kbps', v: 'CAN bus on the control board I designed for the AMR' },
   ],
   about: {
     title: 'Hardware, software, and everything in between',
@@ -157,6 +158,50 @@ const en = {
       },
     ],
   },
+  lab: {
+    title: 'Lab: see how my robots think',
+    intro: 'Three live demos of what I work on: autonomy, digital twins and vehicle hardware.',
+    nav: {
+      title: 'Drive an AMR',
+      text: 'Tap the map to set goals or drop obstacles. The vehicle only knows what its LiDAR has seen, so it maps, plans and corrects as it goes.',
+      alt: 'Top view of a simulated campus where an autonomous vehicle builds its map and drives to each goal',
+      tools: 'Tool', goal: 'Set goal', block: 'Drop obstacle', random: { goal: 'Random goal', block: 'Random obstacle' }, reset: 'Restart', refused: 'It does not fit there',
+      stackTitle: 'What it is computing right now', where: 'Where I have done it:',
+      states: { planning: 'Planning', driving: 'Driving' },
+      stages: {
+        sense: { name: 'Sensors', unit: 'beams with an echo', text: 'The LiDAR sweeps 180 beams per turn. Each echo is something solid; every beam that passes through marks free space.', projects: [['campus', 'VLP-16 on the AMR'], ['roboracer', 'Camera and LiDAR on the QCar']] },
+        map: { name: 'Map and position', unit: 'mapped · odometry drift', text: 'Echoes become a map. The pink dotted line is where the vehicle would believe it is with wheel odometry alone: the error grows with every meter, which is why GPS and LiDAR are fused.', projects: [['campus', '3D SLAM with RTK GPS'], ['puzzlebot', 'EKF with ArUco']] },
+        plan: { name: 'Planning', unit: 'positions explored', text: 'Hybrid A* tries only motions the steering can really make, in forward and reverse. The blue dots are the positions it explored before choosing the white route.', projects: [['tello', 'Tello around obstacles'], ['puzzlebot', 'A* in the maze'], ['rescue', 'Frontier exploration']] },
+        control: { name: 'Control', unit: 'steering', text: 'Pure Pursuit aims at a point ahead on the route and computes the arc that meets it (green). The steering limit is 17.5°, the same as in the autopilot I wrote for the AMR.', projects: [['roboracer', 'Pure Pursuit at 50 Hz'], ['qcar2', 'Pure Pursuit and Stanley']] },
+        drive: { name: 'Motors', unit: 'speed', text: 'The command reaches the wheels. In the real vehicle this step is electronics: control boards that talk over CAN, drivers and brakes.', projects: [['pcb', 'AMR control board'], ['tractor', 'STM32 on the tractor'], ['motor', 'Motor with micro-ROS']] },
+      },
+      note: 'Made-up campus and simplified physics, running in your browser at 6x speed. Speed, wheelbase, steering limit and minimum lookahead come from the real AMR autopilot.',
+    },
+    twin: {
+      title: 'One run, two worlds',
+      text: 'On the left, the real tractor. On the right, its digital twin repeating the same run with the position and heading measured frame by frame in the video. Drag the twin to look from another angle.',
+      real: 'Real tractor, steadied video', twin: 'Digital twin, driven by the measured pose', live: 'Waypoints and heading',
+      realAlt: 'Scale tractor driving itself across the lab floor', twinAlt: '3D model of the tractor repeating the run in the video',
+      play: 'Play', pause: 'Pause', scrub: 'Moment of the run', link: 'See the project',
+    },
+    parts: {
+      title: 'Take the AMR apart',
+      text: 'The campus vehicle, piece by piece. Move the slider or pick a part.',
+      alt: 'Simplified 3D model of the AMR vehicle that comes apart into eight groups of parts',
+      slider: 'Take apart', closed: 'Together', open: 'Apart', link: 'See the project',
+      parts: {
+        lidar: ['VLP-16 LiDAR', '16 lasers spinning to see the surroundings in 3D. The map and the position come from here.', 'campus'],
+        gps: ['RTK GPS antenna', 'Absolute position with centimeter-level accuracy in open sky. It keeps the map from drifting.', 'campus'],
+        computer: ['Computer with ROS 2', 'Runs perception, SLAM, planning and control.', 'campus'],
+        control: ['Control board', 'The PCB I designed with its case: it receives orders over CAN and moves the brake actuator.', 'pcb'],
+        battery: ['Battery', 'Powers traction, computer and sensors.'],
+        frame: ['Aluminum frame', 'Profile structure with a mesh floor and an emergency stop within reach.'],
+        drive: ['Traction', 'Axles and motors, kept in sync over the CAN bus even when the load changes.', 'campus'],
+        wheels: ['Wheels', 'Full-size, to move on asphalt and between buildings.'],
+      },
+      note: 'Simplified model, drawn from footage of the vehicle. It is not the CAD.',
+    },
+  },
   projects: {
     title: 'Projects',
     filters: { all: 'All', amr: 'AMR and mobile robots', drones: 'Drones and arms', perception: 'Perception', twins: 'Digital twins and simulation', embedded: 'Electronics and embedded' },
@@ -217,7 +262,7 @@ const en = {
         ],
         chips: ['DJI Tello', 'Path planning', 'Obstacle avoidance', 'Python'],
         caption: 'The real ground station connected to the drone',
-        simNote: 'Animated recreation. Click the map to add an obstacle.',
+        simNote: 'Animated recreation. Click or tap the map to add an obstacle.',
       },
       {
         id: 'tractor',
@@ -237,7 +282,7 @@ const en = {
       },
       {
         id: 'puzzlebotlab',
-        shots: ['Line following on the track', 'Intersection with signs', 'YOLOv8 detecting traffic signs'],
+        shots: ['Two PuzzleBots in the lab', 'Line following on the track', 'Intersection with signs', 'YOLOv8 detecting traffic signs'],
         context: 'Tec de Monterrey, 6th semester',
         year: '2025',
         title: 'PuzzleBot on a real track',
@@ -248,7 +293,7 @@ const en = {
           'Traffic light and sign detection with YOLOv8 on the Jetson',
         ],
         chips: ['ROS2 Humble', 'YOLOv8', 'OpenCV', 'Jetson Nano', 'PID', 'Python'],
-        caption: 'Two PuzzleBots in the lab',
+        caption: 'PuzzleBot following the line on the physical track. Steadied video at 4x speed',
       },
       {
         id: 'roboracer',
@@ -290,6 +335,22 @@ const en = {
         points: ['Inkscape layers exported as G-code', 'Own G-code parser on top of the xArm Python SDK', 'Synchronized pen changes and Z calibration'],
         chips: ['Lite 6', 'xArm SDK', 'G-code', 'Python'],
         caption: 'The arm drawing the second color layer',
+      },
+      {
+        id: 'rescue',
+        caption: 'Animated recreation: exploring the map from our simulation, frontier by frontier (blue)',
+        shots: ['Map saved by the robot in simulation, 5 cm per pixel'],
+        context: 'RASTEC · Tec de Monterrey, Puebla',
+        year: '2026',
+        title: 'RoboCup Rescue: exploring the unknown',
+        desc: 'A robot enters a place it has never seen, maps it and decides on its own where to look next. Team project in which I was integration lead.',
+        points: [
+          'SLAM with LiDAR and depth camera',
+          'Frontier exploration on top of Nav2',
+          'Web dashboard to pause and resume the mission',
+          'Integration: repository, code review and task planning for the team',
+        ],
+        chips: ['ROS 2 Humble', 'Nav2', 'SLAM Toolbox', 'Gazebo', 'Python'],
       },
       {
         id: 'realtosim',
@@ -379,6 +440,7 @@ const en = {
     pipeline: 'Photos → Structure-from-Motion (COLMAP) → 3DGS + mesh → DBSCAN clustering, Poisson reconstruction and multi-scale ICP alignment → simulator-ready scene.',
     figCaption: 'Results on three real scenes: from the photo to the mesh aligned with the 3DGS scene (blue).',
     cta: 'Read on IEEE Xplore',
+    zoom: 'Open the figure at full size',
   },
   skills: {
     title: 'Toolbox',
@@ -432,11 +494,12 @@ const en = {
     cvLabel: 'Download PDF',
   },
   footer: 'Built with React · Media from my own robots and experiments',
-  ui: { theme: 'Toggle color theme', lang: 'ES', langLabel: 'Ver en español', code: 'View code', skip: 'Skip to content' },
+  ui: { menu: 'Menu', theme: 'Toggle color theme', lang: 'ES', langLabel: 'Ver en español', code: 'View code', skip: 'Skip to content',
+    more: 'Show details', less: 'Show less', dockLabel: 'Quick access', dock: { top: 'Home', lab: 'Lab', projects: 'Projects', experience: 'Path', contact: 'Contact' } },
 }
 
 const es = {
-  nav: { about: 'sobre mí', experience: 'experiencia', projects: 'proyectos', research: 'investigación', skills: 'skills', contact: 'contacto' },
+  nav: { lab: 'laboratorio', about: 'sobre mí', experience: 'experiencia', projects: 'proyectos', research: 'investigación', skills: 'skills', contact: 'contacto' },
   hero: {
     role: 'Ingeniero en Robótica · Vehículos Autónomos · I+D',
     lede: 'Construyo robots móviles autónomos (AMR) y vehículos terrestres de punta a punta: desde PCBs de control de motores y electrónica CAN hasta percepción en ROS2, SLAM 3D y planeación de rutas.',
@@ -447,10 +510,10 @@ const es = {
     ctaContact: 'Contacto',
   },
   stats: [
-    { k: 'University of Alberta', v: 'Admitido, maestría con tesis' },
-    { k: 'IEEE LARS 2025', v: 'Paper con revisión por pares · autor principal' },
-    { k: 'VLP-16 · RTK GPS', v: 'Fusión de sensores para SLAM 3D' },
-    { k: 'CAN maestro–esclavo', v: 'PCBs propias de control de motores' },
+    { k: '~500 m', v: 'de circuito en campus mapeados en 3D con LiDAR VLP-16 y RTK GPS' },
+    { k: '50 Hz', v: 'de control Pure Pursuit en el QCar físico' },
+    { k: '4 de 4', v: 'waypoints alcanzados por el tractor sin ayuda' },
+    { k: '500 kbps', v: 'en el bus CAN de la tarjeta que diseñé para el AMR' },
   ],
   about: {
     title: 'Hardware, software y todo lo de en medio',
@@ -535,6 +598,50 @@ const es = {
       },
     ],
   },
+  lab: {
+    title: 'Laboratorio: mira cómo piensan mis robots',
+    intro: 'Tres demos en vivo de lo que hago: autonomía, digital twins y hardware de vehículos.',
+    nav: {
+      title: 'Maneja un AMR',
+      text: 'Toca el mapa para poner metas o soltar obstáculos. El vehículo solo conoce lo que ya vio su LiDAR, así que mapea, planea y corrige sobre la marcha.',
+      alt: 'Vista superior de un campus simulado donde un vehículo autónomo construye su mapa y llega a cada meta',
+      tools: 'Herramienta', goal: 'Poner meta', block: 'Soltar obstáculo', random: { goal: 'Meta al azar', block: 'Obstáculo al azar' }, reset: 'Reiniciar', refused: 'Ahí no cabe',
+      stackTitle: 'Lo que está calculando ahora mismo', where: 'Dónde lo he hecho:',
+      states: { planning: 'Planeando', driving: 'En ruta' },
+      stages: {
+        sense: { name: 'Sensores', unit: 'rayos con eco', text: 'El LiDAR lanza 180 rayos por vuelta. Cada eco es algo sólido; por donde pasa un rayo, hay espacio libre.', projects: [['campus', 'VLP-16 en el AMR'], ['roboracer', 'Cámara y LiDAR en el QCar']] },
+        map: { name: 'Mapa y posición', unit: 'mapeado · deriva de odometría', text: 'Los ecos se vuelven mapa. La línea rosa punteada es donde el vehículo creería estar si solo contara las vueltas de sus ruedas: el error crece con cada metro, y por eso se fusionan GPS y LiDAR.', projects: [['campus', 'SLAM 3D con RTK GPS'], ['puzzlebot', 'EKF con ArUco']] },
+        plan: { name: 'Planeación', unit: 'posiciones exploradas', text: 'Hybrid A* prueba solo movimientos que la dirección sí puede hacer, hacia adelante y en reversa. Los puntos azules son las posiciones que exploró antes de elegir la ruta blanca.', projects: [['tello', 'Tello entre obstáculos'], ['puzzlebot', 'A* en el laberinto'], ['rescue', 'Exploración por fronteras']] },
+        control: { name: 'Control', unit: 'dirección', text: 'Pure Pursuit apunta a un punto adelante en la ruta y calcula el arco que lo alcanza (verde). El límite de giro es 17.5°, el mismo del autopiloto que escribí para el AMR.', projects: [['roboracer', 'Pure Pursuit a 50 Hz'], ['qcar2', 'Pure Pursuit y Stanley']] },
+        drive: { name: 'Motores', unit: 'velocidad', text: 'La orden llega a las ruedas. En el vehículo real este paso es electrónica: tarjetas de control que hablan por CAN, drivers y frenos.', projects: [['pcb', 'Tarjeta de control del AMR'], ['tractor', 'STM32 en el tractor'], ['motor', 'Motor con micro-ROS']] },
+      },
+      note: 'Campus inventado y física simplificada, corriendo en tu navegador a 6x. La velocidad, la distancia entre ejes, el límite de giro y el lookahead mínimo vienen del autopiloto del AMR real.',
+    },
+    twin: {
+      title: 'Una corrida, dos mundos',
+      text: 'A la izquierda, el tractor real. A la derecha, su gemelo digital repite la misma corrida con la posición y el rumbo medidos cuadro por cuadro en el video. Arrastra el gemelo para verlo desde otro ángulo.',
+      real: 'Tractor real, video estabilizado', twin: 'Gemelo digital, movido por la pose medida', live: 'Waypoints y rumbo',
+      realAlt: 'Tractor a escala manejándose solo en el piso del laboratorio', twinAlt: 'Modelo 3D del tractor repitiendo la corrida del video',
+      play: 'Reproducir', pause: 'Pausar', scrub: 'Momento de la corrida', link: 'Ver el proyecto',
+    },
+    parts: {
+      title: 'Desarma el AMR',
+      text: 'El vehículo de campus, pieza por pieza. Mueve el control o elige una parte.',
+      alt: 'Modelo 3D simplificado del vehículo AMR que se separa en ocho grupos de piezas',
+      slider: 'Desarmar', closed: 'Armado', open: 'Desarmado', link: 'Ver el proyecto',
+      parts: {
+        lidar: ['LiDAR VLP-16', '16 láseres girando para ver el entorno en 3D. De aquí salen el mapa y la posición.', 'campus'],
+        gps: ['Antena RTK GPS', 'Posición absoluta con precisión de centímetros a cielo abierto. Evita que el mapa se desvíe.', 'campus'],
+        computer: ['Computadora con ROS 2', 'Corre percepción, SLAM, planeación y control.', 'campus'],
+        control: ['Tarjeta de control', 'La PCB que diseñé con su caja: recibe órdenes por CAN y mueve el actuador del freno.', 'pcb'],
+        battery: ['Batería', 'Alimenta tracción, computadora y sensores.'],
+        frame: ['Chasis de aluminio', 'Estructura de perfil con piso de malla y paro de emergencia a la mano.'],
+        drive: ['Tracción', 'Ejes y motores, sincronizados por el bus CAN aunque cambie la carga.', 'campus'],
+        wheels: ['Ruedas', 'De tamaño real, para moverse en asfalto y entre edificios.'],
+      },
+      note: 'Modelo simplificado, dibujado a partir de video del vehículo. No es el CAD.',
+    },
+  },
   projects: {
     title: 'Proyectos',
     filters: { all: 'Todos', amr: 'AMR y robots móviles', drones: 'Drones y brazos', perception: 'Percepción', twins: 'Digital twins y simulación', embedded: 'Electrónica y embebidos' },
@@ -595,7 +702,7 @@ const es = {
         ],
         chips: ['DJI Tello', 'Planeación de rutas', 'Evasión de obstáculos', 'Python'],
         caption: 'La estación real conectada al dron',
-        simNote: 'Recreación animada. Haz clic en el mapa para agregar un obstáculo.',
+        simNote: 'Recreación animada. Haz clic o toca el mapa para agregar un obstáculo.',
       },
       {
         id: 'tractor',
@@ -615,7 +722,7 @@ const es = {
       },
       {
         id: 'puzzlebotlab',
-        shots: ['Seguimiento de línea en la pista', 'Intersección con señales', 'YOLOv8 detectando señales'],
+        shots: ['Dos PuzzleBots en el laboratorio', 'Seguimiento de línea en la pista', 'Intersección con señales', 'YOLOv8 detectando señales'],
         context: 'Tec de Monterrey, 6.º semestre',
         year: '2025',
         title: 'PuzzleBot en pista real',
@@ -626,7 +733,7 @@ const es = {
           'Detección de semáforos y señales con YOLOv8 en la Jetson',
         ],
         chips: ['ROS2 Humble', 'YOLOv8', 'OpenCV', 'Jetson Nano', 'PID', 'Python'],
-        caption: 'Dos PuzzleBots en el laboratorio',
+        caption: 'PuzzleBot siguiendo la línea en la pista física. Video estabilizado, a 4x',
       },
       {
         id: 'roboracer',
@@ -668,6 +775,22 @@ const es = {
         points: ['Capas de Inkscape exportadas como G-code', 'Intérprete propio de G-code sobre el SDK de xArm en Python', 'Cambio de pluma sincronizado y calibración en Z'],
         chips: ['Lite 6', 'xArm SDK', 'G-code', 'Python'],
         caption: 'El brazo dibujando la segunda capa de color',
+      },
+      {
+        id: 'rescue',
+        caption: 'Recreación animada: exploración del mapa de nuestra simulación, frontera por frontera (azul)',
+        shots: ['Mapa guardado por el robot en simulación, 5 cm por píxel'],
+        context: 'RASTEC · Tec de Monterrey, Puebla',
+        year: '2026',
+        title: 'RoboCup Rescue: explorar lo desconocido',
+        desc: 'Un robot entra a un lugar que nunca ha visto, lo mapea y decide solo hacia dónde seguir. Proyecto en equipo donde fui líder de integración.',
+        points: [
+          'SLAM con LiDAR y cámara de profundidad',
+          'Exploración por fronteras sobre Nav2',
+          'Dashboard web para pausar y reanudar la misión',
+          'Integración: repositorio, revisión de código y organización de tareas del equipo',
+        ],
+        chips: ['ROS 2 Humble', 'Nav2', 'SLAM Toolbox', 'Gazebo', 'Python'],
       },
       {
         id: 'realtosim',
@@ -757,6 +880,7 @@ const es = {
     pipeline: 'Fotos → Structure-from-Motion (COLMAP) → 3DGS + malla → clustering DBSCAN, reconstrucción Poisson y alineación ICP multiescala → escena lista para simular.',
     figCaption: 'Resultados en tres escenas reales: de la foto a la malla alineada con la escena 3DGS (azul).',
     cta: 'Leer en IEEE Xplore',
+    zoom: 'Abrir la figura en tamaño completo',
   },
   skills: {
     title: 'Herramientas',
@@ -810,7 +934,8 @@ const es = {
     cvLabel: 'Descargar PDF',
   },
   footer: 'Hecho con React · Videos de mis propios robots y experimentos',
-  ui: { theme: 'Cambiar tema de color', lang: 'EN', langLabel: 'View in English', code: 'Ver código', skip: 'Saltar al contenido' },
+  ui: { menu: 'Menú', theme: 'Cambiar tema de color', lang: 'EN', langLabel: 'View in English', code: 'Ver código', skip: 'Saltar al contenido',
+    more: 'Ver detalles', less: 'Ver menos', dockLabel: 'Accesos rápidos', dock: { top: 'Inicio', lab: 'Lab', projects: 'Proyectos', experience: 'Camino', contact: 'Contacto' } },
 }
 
 export const content = { en, es }

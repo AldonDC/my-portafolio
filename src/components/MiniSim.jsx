@@ -1,4 +1,5 @@
 import { asset } from '../data.js'
+import { CELLS, COLS, ROWS } from '../rescueMap.js'
 import useCanvas from '../useCanvas.js'
 
 // Small animated recreations, drawn on a 640 x 400 stage that covers the canvas.
@@ -119,6 +120,59 @@ const SCENES = {
       ctx.fillStyle = BLUE; ctx.fillRect(Math.min(cx, bx), vy + vh - 9, Math.abs(bx - cx), 5)
       ctx.restore()
       ctx.strokeStyle = '#17191b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(vx, vy, vw, vh, 8); ctx.stroke()
+    }
+  },
+  // RoboCup Rescue: frontier exploration over a map the robot saved in simulation
+  rescue() {
+    const c = 640 / COLS, top = (400 - ROWS * c) / 2, N = COLS * ROWS, start = 8 * COLS + 58
+    const wall = Uint8Array.from(CELLS, (v) => (v === '#' ? 1 : 0)), free = Uint8Array.from(CELLS, (v) => (v === '.' ? 1 : 0))
+    const around = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]
+    const roomy = (i) => free[i] && around.every(([x, y]) => !wall[i + y * COLS + x])
+    let seen, robot, path, rest, edges
+    const sheet = document.createElement('canvas'), ink = sheet.getContext('2d') // map so far, one pixel per cell
+    sheet.width = COLS; sheet.height = ROWS
+    const see = (i) => { if (seen[i]) return; seen[i] = 1; if (CELLS[i] !== '?') { ink.fillStyle = wall[i] ? '#0c0d0e' : '#dfe4e3'; ink.fillRect(i % COLS, Math.floor(i / COLS), 1, 1) } }
+    const look = () => {
+      for (let a = 0; a < 220; a++) {
+        const dx = Math.cos((a / 220) * TAU) * 0.5, dy = Math.sin((a / 220) * TAU) * 0.5
+        let x = robot.x + 0.5, y = robot.y + 0.5
+        for (let d = 0; d < 34; d++) { x += dx; y += dy; const i = Math.floor(y) * COLS + Math.floor(x); if (x < 0 || y < 0 || x >= COLS || y >= ROWS) break; see(i); if (!free[i]) break }
+      }
+    }
+    const begin = () => { seen = new Uint8Array(N); ink.clearRect(0, 0, COLS, ROWS); robot = { x: start % COLS, y: Math.floor(start / COLS), a: 0 }; path = []; rest = 0; edges = []; look() }
+    // nearest known cell that touches the unknown
+    const choose = (pass = roomy) => {
+      const from = new Int32Array(N).fill(-1), first = Math.round(robot.y) * COLS + Math.round(robot.x), queue = [first]
+      edges = []; from[first] = first
+      let goal = -1
+      for (let q = 0; q < queue.length; q++) {
+        const i = queue[q], x = i % COLS
+        if (x > 0 && x < COLS - 1 && i >= COLS && i < N - COLS && around.slice(0, 4).some(([dx, dy]) => { const j = i + dy * COLS + dx; return !seen[j] && free[j] })) { edges.push(i); if (goal < 0 && q > 40) goal = i }
+        for (const [dx, dy] of around) { const j = i + dy * COLS + dx; if (j > 0 && j < N && from[j] < 0 && seen[j] && pass(j)) { from[j] = i; queue.push(j) } }
+      }
+      if (goal < 0 && pass === roomy) return choose((i) => free[i]) // only narrow doorways left
+      path = []
+      for (let i = goal; i >= 0 && i !== first; i = from[i]) path.unshift(i)
+    }
+    begin()
+    return (ctx, dt) => {
+      if (rest > 0) { rest -= dt; if (rest <= 0) begin() } else if (!path.length) { choose(); if (!path.length) rest = 3 }
+      for (let go = dt * 11; go > 0 && path.length;) {
+        const x = path[0] % COLS, y = Math.floor(path[0] / COLS), d = Math.hypot(x - robot.x, y - robot.y)
+        const turn = Math.atan2(y - robot.y, x - robot.x) - robot.a
+        if (d > 0.01) robot.a += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 9)
+        if (d <= go) { robot.x = x; robot.y = y; go -= d; path.shift(); look() } else { robot.x += ((x - robot.x) / d) * go; robot.y += ((y - robot.y) / d) * go; go = 0 }
+      }
+      ctx.fillStyle = '#17191b'; ctx.fillRect(0, 0, 640, 400)
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(sheet, 0, top, COLS * c, ROWS * c); ctx.imageSmoothingEnabled = true
+      ctx.fillStyle = BLUE; for (const i of edges) if (rest <= 0) ctx.fillRect((i % COLS) * c - 1, top + Math.floor(i / COLS) * c - 1, c + 2, c + 2)
+      const at = (i) => [((i % COLS) + 0.5) * c, top + (Math.floor(i / COLS) + 0.5) * c], here = [(robot.x + 0.5) * c, top + (robot.y + 0.5) * c]
+      if (path.length) { ctx.beginPath(); ctx.moveTo(...here); for (const i of path) ctx.lineTo(...at(i)); ctx.strokeStyle = '#2b63f6'; ctx.lineWidth = 3; ctx.setLineDash([1, 6]); ctx.lineCap = 'round'; ctx.stroke(); ctx.setLineDash([]) }
+      placed(ctx, here, robot.a, () => {
+        ctx.fillStyle = 'rgb(43 99 246 / .16)'; ctx.beginPath(); ctx.arc(0, 0, 58, 0, TAU); ctx.fill()
+        ctx.fillStyle = '#17191b'; for (const [x, y] of [[-10, -11], [3, -11], [-10, 7], [3, 7]]) ctx.fillRect(x, y, 8, 4)
+        ctx.fillStyle = '#b3261e'; ctx.beginPath(); ctx.roundRect(-12, -8, 24, 16, 4); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(7, -5, 3, 10); dot(ctx, [-1, 0], 4, '#17191b')
+      })
     }
   },
   // Electronics as a live block diagram

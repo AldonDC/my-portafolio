@@ -188,17 +188,17 @@ function createRenderer(gl) {
     gl.drawArrays(gl.POINTS, 0, count)
   }
 
-  return ({ width, height, ratio, u, time, yaw }) => {
+  return ({ width, height, ratio, u, time, yaw, away = 0 }) => {
     const pose = (at) => { const [x, z] = pathAt(at), [ax, az] = pathAt(at + 0.004); const a = Math.atan2(az - z, ax - x); return [x, z, Math.cos(a), Math.sin(a)] }
     const lead = pose(u), [x, z] = lead
     const aspect = width / height, wide = aspect > 1.15
     const target = [x * 0.62, 1, z * 0.62], distance = wide ? 46 : 58
-    const angle = 0.9 + time * 0.035 + yaw
-    const eye = [target[0] + Math.cos(angle) * distance, wide ? 25 : 36, target[2] + Math.sin(angle) * distance]
+    const angle = 0.9 + time * 0.035 + yaw + away * 0.7 // the camera turns and climbs as the page scrolls away
+    const eye = [target[0] + Math.cos(angle) * distance, (wide ? 25 : 36) + away * 26, target[2] + Math.sin(angle) * distance]
     gl.viewport(0, 0, width, height)
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.uniformMatrix4fv(at.view, false, camera(eye, target, aspect, wide ? 0.36 : 0, wide ? 0.16 : 0.42))
+    gl.uniformMatrix4fv(at.view, false, camera(eye, target, aspect, wide ? 0.36 : 0, wide ? 0.16 : 0.74))
     gl.uniform4f(at.car, ...lead)
     gl.uniform1f(at.mapped, u)
     gl.uniform1f(at.sweep, time * 3.6)
@@ -228,6 +228,7 @@ export default function LidarScene({ poster }) {
     const draw = () => render({
       width: canvas.width, height: canvas.height, ratio: canvas.width / canvas.clientWidth,
       u: still ? 0.999 : START + time / LAP, time, yaw,
+      away: still ? 0 : Math.min(1, scrollY / innerHeight),
     })
     const loop = (now) => {
       time += Math.min(0.05, (now - last) / 1000)
@@ -248,8 +249,8 @@ export default function LidarScene({ poster }) {
     })
     visible.observe(canvas)
 
-    // Mouse only, so touch keeps scrolling the page.
-    const down = (e) => { if (e.pointerType === 'mouse') { drag = e.clientX; canvas.setPointerCapture(e.pointerId) } }
+    // Sideways drags turn the view; vertical swipes keep scrolling the page (touch-action: pan-y)
+    const down = (e) => { drag = e.clientX; canvas.setPointerCapture(e.pointerId) }
     const move = (e) => { if (drag !== null) { yaw += (e.clientX - drag) * 0.005; drag = e.clientX; if (still) draw() } }
     const up = () => { drag = null }
     canvas.addEventListener('pointerdown', down)

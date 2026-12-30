@@ -1,14 +1,23 @@
-import { useEffect, useState } from 'react'
+import { lazy, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { content, heroPoster, links, logos, paperFigure, photos } from './data.js'
+import { useActive, useEntrances } from './motion.js'
+import Count from './components/Count.jsx'
+import Dock from './components/Dock.jsx'
 import Fleet from './components/Fleet.jsx'
 import LidarScene from './components/LidarScene.jsx'
+import More from './components/More.jsx'
 import NextStop from './components/NextStop.jsx'
+import OnView from './components/OnView.jsx'
 import Photo from './components/Photo.jsx'
+import Progress from './components/Progress.jsx'
 import Projects from './components/Projects.jsx'
 import Section from './components/Section.jsx'
 import SkillIcon from './components/SkillIcon.jsx'
 import Tags from './components/Tags.jsx'
+import Trail from './components/Trail.jsx'
+
+const Lab = lazy(() => import('./components/Lab.jsx'))
 
 const store = {
   get(key) { try { return localStorage.getItem(key) } catch { return null } },
@@ -27,18 +36,28 @@ function effectiveTheme() {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-const NAV = ['about', 'projects', 'experience', 'research', 'skills', 'contact']
+const NAV = ['about', 'lab', 'projects', 'experience', 'research', 'skills', 'contact']
 
 export default function App() {
   const [lang, setLang] = useState(initialLang)
   const [theme, setTheme] = useState(effectiveTheme)
   const [filter, setFilter] = useState('all')
+  const [menu, setMenu] = useState(false) // small screens only
   const t = content[lang]
+  const main = useRef(null)
+  useEntrances(main)
 
   useEffect(() => {
     document.documentElement.lang = lang
     store.set('lang', lang)
   }, [lang])
+
+  useEffect(() => {
+    if (!menu) return
+    const close = (e) => { if (e.key === 'Escape') document.querySelector('.menu-btn').focus(); if (e.key === 'Escape' || (e.type === 'click' && !e.target.closest('.nav'))) setMenu(false) }
+    document.addEventListener('keydown', close); document.addEventListener('click', close)
+    return () => { document.removeEventListener('keydown', close); document.removeEventListener('click', close) }
+  }, [menu])
 
   // Switch theme with a circular reveal that grows from the toggle button.
   const toggleTheme = (event) => {
@@ -73,8 +92,12 @@ export default function App() {
       <a className="skip" href="#main">{t.ui.skip}</a>
       <header className="topbar">
         <nav className="wrap nav" aria-label="Primary">
-          <ul className="nav-links">
-            {NAV.map((key) => <li key={key}><a href={`#${key}`}>{t.nav[key]}</a></li>)}
+          <button className="menu-btn" aria-expanded={menu} aria-controls="nav-links" onClick={() => setMenu(!menu)}>
+            <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d={menu ? 'M4 4l12 12M16 4L4 16' : 'M2 5h16M2 10h16M2 15h16'} /></svg>
+            {t.ui.menu}
+          </button>
+          <ul className="nav-links" id="nav-links" data-open={menu || undefined}>
+            <NavLinks labels={t.nav} onPick={() => setMenu(false)} />
           </ul>
           <div className="nav-tools">
             <button className="tool" onClick={() => setLang(lang === 'en' ? 'es' : 'en')} aria-label={t.ui.langLabel} title={t.ui.langLabel}>{t.ui.lang}</button>
@@ -83,13 +106,14 @@ export default function App() {
             </button>
           </div>
         </nav>
+        <Progress />
       </header>
 
-      <main id="main">
+      <main id="main" ref={main}>
         <section className="hero" id="top">
           <LidarScene poster={heroPoster} />
           <div className="wrap hero-copy">
-            <h1>Alfonso<br />Solís Díaz</h1>
+            <h1><span><i>Alfonso</i></span> <span><i>Solís Díaz</i></span></h1>
             <div className="hero-foot">
               <div>
                 <p className="lede">{t.hero.lede}</p>
@@ -109,7 +133,7 @@ export default function App() {
         </section>
 
         <ul className="stats wrap">
-          {t.stats.map((s) => <li key={s.k}><strong>{s.k}</strong><span>{s.v}</span></li>)}
+          {t.stats.map((s) => <li key={s.v}><Count>{s.k}</Count><span>{s.v}</span></li>)}
         </ul>
 
         <Section id="about" title={t.about.title}>
@@ -122,6 +146,14 @@ export default function App() {
 
         <NextStop t={t.next} goals={<Rows items={t.next.goals} />} />
 
+        <section id="lab" className="lab" aria-labelledby="lab-title">
+          <div className="wrap">
+            <h2 id="lab-title">{t.lab.title}</h2>
+            <p className="lab-intro">{t.lab.intro}</p>
+            <OnView className="lab-hold"><Lab t={t.lab} onPick={goToProject} /></OnView>
+          </div>
+        </section>
+
         <Section id="fleet" title={t.fleet.title}>
           <Fleet key={lang} items={t.fleet.items} onPick={goToProject} />
         </Section>
@@ -131,19 +163,27 @@ export default function App() {
         </Section>
 
         <Section id="experience" title={t.experience.title}>
+          <Trail>
           <ol className="route">
             {t.experience.items.map((job) => (
               <li key={job.org} className={job.goal ? 'is-goal' : job.current ? 'is-current' : undefined}>
+                {!job.goal && <i className="mark" aria-hidden="true" />}
                 <div className="route-when">{job.date}<span>{job.place}</span>{job.goal && <img className="goal-logo" src={logos.ualberta} alt="" />}</div>
                 <div>
                   <h3>{job.org}</h3>
                   <p className="route-role">{job.role}</p>
-                  <ul className="points">{job.points.map((p) => <li key={p.slice(0, 24)}>{p}</li>)}</ul>
-                  {job.tags.length > 0 && <Tags items={job.tags} />}
+                  <Points items={job.points.slice(0, 1)} />
+                  {(job.points.length > 1 || job.tags.length > 0) && (
+                    <More t={t.ui}>
+                      {job.points.length > 1 && <Points items={job.points.slice(1)} />}
+                      {job.tags.length > 0 && <Tags items={job.tags} />}
+                    </More>
+                  )}
                 </div>
               </li>
             ))}
           </ol>
+          </Trail>
         </Section>
 
         <Section id="research" title={t.research.title}>
@@ -156,7 +196,7 @@ export default function App() {
               <a className="btn" href={links.doi} target="_blank" rel="noreferrer">{t.research.cta}</a>
             </div>
             <figure>
-              <img src={paperFigure} alt={t.research.figCaption} loading="lazy" />
+              <a href={paperFigure} target="_blank" rel="noreferrer" aria-label={t.research.zoom}><img src={paperFigure} alt={t.research.figCaption} loading="lazy" /></a>
               <figcaption>{t.research.figCaption}</figcaption>
             </figure>
           </article>
@@ -173,22 +213,36 @@ export default function App() {
           </dl>
         </Section>
 
-        <Section id="contact" title={t.contact.title} intro={t.contact.intro}>
+        <section id="contact" className="contact-band" aria-labelledby="contact-title">
+          <div className="wrap">
+          <h2 id="contact-title">{t.contact.title}</h2>
+          <p className="lab-intro">{t.contact.intro}</p>
           <div className="contact">
             <ContactCard label={t.contact.email} href={`mailto:${links.email}`} text={links.email} />
             {links.linkedin && <ContactCard label="LinkedIn" href={links.linkedin} text={prettyUrl(links.linkedin)} external />}
             {links.github && <ContactCard label="GitHub" href={links.github} text={prettyUrl(links.github)} external />}
             {links.cv && <ContactCard label={t.contact.cv} href={links.cv} text={t.contact.cvLabel} download />}
           </div>
-        </Section>
+          </div>
+        </section>
       </main>
 
       <footer className="wrap footer">
         <span>© {new Date().getFullYear()} Alfonso Solís Díaz</span>
         <span>{t.footer}</span>
       </footer>
+      <Dock labels={t.ui.dock} name={t.ui.dockLabel} />
     </>
   )
+}
+
+function NavLinks({ labels, onPick }) {
+  const active = useActive(NAV)
+  return NAV.map((key) => <li key={key}><a href={`#${key}`} aria-current={active === key ? 'true' : undefined} onClick={onPick}>{labels[key]}</a></li>)
+}
+
+function Points({ items }) {
+  return <ul className="points">{items.map((p) => <li key={p.slice(0, 24)}>{p}</li>)}</ul>
 }
 
 function Rows({ items }) {

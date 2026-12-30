@@ -1,5 +1,6 @@
 import { logos } from '../data.js'
 import { map } from '../map.js'
+import Trail from './Trail.jsx'
 
 // Monterrey to Edmonton on a dotted map of North America.
 export default function NextStop({ t, goals }) {
@@ -31,10 +32,12 @@ export default function NextStop({ t, goals }) {
           <text className="map-km" x={mx + 72} y={(my + ey) / 2 + 4}>{t.distance}</text>
         </svg>
       </div>
-      <ol className="wrap path">
+      <div className="wrap"><Trail across>
+      <ol className="path">
         {t.path.map((step) => (
           <li key={step.title} className={step.logo ? 'has-logo' : undefined}>
             <span className={`path-mark path-mark--${step.logo ?? 'dot'}`}>
+              <i className="mark" aria-hidden="true" />
               {step.logo && <img src={logos[step.logo]} alt={step.name} />}
               {step.logo === 'tec' && <b aria-hidden="true">Tecnológico<br />de Monterrey</b>}
             </span>
@@ -44,6 +47,7 @@ export default function NextStop({ t, goals }) {
           </li>
         ))}
       </ol>
+      </Trail></div>
     </section>
   )
 }

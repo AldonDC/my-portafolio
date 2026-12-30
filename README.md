@@ -10,11 +10,17 @@ Personal website and portfolio. Robotics engineer focused on autonomous ground v
 
 - **Live LiDAR hero**: a simulated vehicle drives a campus loop and maps it as a 3D point cloud, with a PuzzleBot behind it and a drone ahead, in plain WebGL with no 3D library. Drag to look around; falls back to a still image without WebGL.
 - **Drone simulation**: interactive recreation of the DJI Tello ground station. The drone plans with A* around virtual obstacles in a closed room and replans when you click to add one.
+- **Lab**: three interactive demos, loaded apart so they never delay the page.
+  - *Drive an AMR*: set goals or drop obstacles; the vehicle maps with a simulated LiDAR, plans with Hybrid A* and follows the route with Pure Pursuit. Five linked blocks show what each stage computes.
+  - *Digital twin*: the scale tractor's real run next to a 3D model driven by the pose measured in the video.
+  - *Take the AMR apart*: simplified 3D model of the campus vehicle in eight groups of parts.
 - **Robot fleet**: seven robots as rotating point clouds, each linked to its project.
 - **Projects**: filters by topic, featured work (AMR vehicle, its control board, edge perception, Tello, John Deere tractor), and a detail view with every photo and clip of each project. Projects without footage show an animated recreation, always labelled as such.
 - **Real footage**: 3D LiDAR SLAM mapping, an RTK-GPS mission control, a physical QCar run, PuzzleBot navigation in Gazebo/RViz and field-test photos.
 - **Bilingual (EN/ES)**: picks the browser language and remembers the choice.
 - **Light/dark theme** with a circular reveal transition (View Transitions API).
+- **Made for phones too**: tab bar within thumb reach, foldable details, edge-to-edge project pictures, full-screen project view, and simulators that follow the robot.
+- **Motion with a purpose**: titles and pictures are uncovered by a LiDAR-like sweep, and a small vehicle drives along the career timeline as you scroll. It all stays still with reduced motion.
 - **Accessible and light**: respects `prefers-reduced-motion`, videos play only while on screen, missing images degrade gracefully, no UI framework.
 
 ## Tech stack
@@ -39,13 +45,29 @@ src/
   data.js              all content (EN/ES), links and media wiring
   useCanvas.js         hook: canvas that only animates while on screen
   robots.js            point-cloud robot models, shared by the hero and the fleet
+  autonomy.js          AMR simulator: LiDAR mapping, Hybrid A*, Pure Pursuit
+  mesh.js              small solid-mesh WebGL renderer
+  useStage.js          hook: draggable WebGL view that only animates while on screen
+  tractorRun.json      tractor pose measured from the video
+  rescueMap.js         map saved in the RoboCup Rescue simulation
   map.js               dotted map of North America (from Natural Earth, public domain)
   App.jsx              page layout and sections
   components/
     LidarScene.jsx     WebGL point-cloud scene behind the hero
+    Lab.jsx            interactive demos: NavSim, Twin and Exploded
+    NavSim.jsx         playable AMR and its live autonomy stack
+    Twin.jsx           tractor video and its digital twin, on the same clock
+    Exploded.jsx       3D AMR that comes apart
+    OnView.jsx         mounts its content when it is about to be seen
+    Progress.jsx       robot that drives along the menu as you scroll
+    Trail.jsx          route with stops that the vehicle drives with the scroll
+    Rover.jsx          the small vehicle, seen from above
+    Dock.jsx           tab bar for phones
+    More.jsx           details that fold on phones
+    Count.jsx          numbers that count up
     DroneSim.jsx       DJI Tello obstacle-avoidance recreation (canvas)
     Projects.jsx       filters, featured projects, grid and detail dialog
-    MiniSim.jsx        animated recreations: QCar 2, Pioneer, electronics diagrams
+    MiniSim.jsx        animated recreations: QCar 2, Pioneer, RoboCup Rescue, electronics diagrams
     RobotView.jsx      one rotating point-cloud robot (canvas)
     Tags.jsx           list of technology tags
     Fleet.jsx          row of robots that link to their projects
@@ -54,6 +76,7 @@ src/
     Section.jsx        titled page section
     Photo.jsx          image that renders only once it loads
     SkillIcon.jsx      brand logos and concept icons for the skills grid
+  motion.js            shared scroll loop, entrances and active section
   styles.css           design tokens, light/dark themes, responsive layout
 public/
   img/                 web-optimized photos (profile, gallery, projects, paper)

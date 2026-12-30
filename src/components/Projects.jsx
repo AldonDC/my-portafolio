@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { projectMedia } from '../data.js'
 import DroneSim from './DroneSim.jsx'
+import More from './More.jsx'
 import MiniSim from './MiniSim.jsx'
 import Tags from './Tags.jsx'
 import Video from './Video.jsx'
@@ -14,14 +15,15 @@ function Media({ item, label, ...rest }) {
   return <img src={item.img} alt={label ?? ''} loading="lazy" {...rest} />
 }
 
-function Text({ p, codeLabel, title: Title = 'h3' }) {
+function Text({ p, codeLabel, fold, title: Title = 'h3' }) {
   const { repo } = projectMedia[p.id]
+  const points = p.points && <ul className="points">{p.points.map((x) => <li key={x}>{x}</li>)}</ul>
   return (
     <>
       <p className="meta">{[p.context, p.year].filter(Boolean).join(', ')}</p>
       <Title>{p.title}</Title>
       <p>{p.desc}</p>
-      {p.points && <ul className="points">{p.points.map((x) => <li key={x}>{x}</li>)}</ul>}
+      {points && fold ? <More t={fold}>{points}</More> : points}
       <Tags items={p.chips} />
       {repo && <a className="btn" href={repo} target="_blank" rel="noreferrer">{codeLabel}</a>}
     </>
@@ -50,7 +52,7 @@ export default function Projects({ t, filter, onFilter }) {
           const { media } = projectMedia[p.id]
           if (['campus', 'pcb', 'tractor'].includes(p.id)) return (
             <article key={p.id} id={`project-${p.id}`} className={`feature feature--show${p.id === 'pcb' ? '' : ' feature--dark'}`}>
-              <div className="feature-text"><Text p={p} codeLabel={t.ui.code} /></div>
+              <div className="feature-text"><Text p={p} codeLabel={t.ui.code} fold={t.ui} /></div>
               <figure className="cover"><Media item={media[0]} label={p.caption} /><figcaption>{p.caption}</figcaption></figure>
               <div className={`strip strip--${media.length - 1}`}>
                 {media.slice(1).map((item, i) => (
@@ -61,7 +63,7 @@ export default function Projects({ t, filter, onFilter }) {
           )
           if (p.id === 'edge') return (
             <article key={p.id} id="project-edge" className="feature feature--edge feature--dark">
-              <div className="feature-text"><Text p={p} codeLabel={t.ui.code} /></div>
+              <div className="feature-text"><Text p={p} codeLabel={t.ui.code} fold={t.ui} /></div>
               <div className="edge-media">
                 {media.map((item, i) => (
                   <figure key={i}><Media item={item} label={captionOf(p, i)} /><figcaption>{captionOf(p, i)}</figcaption></figure>
@@ -73,7 +75,7 @@ export default function Projects({ t, filter, onFilter }) {
             <article key={p.id} id="project-tello" className="feature feature--tello">
               <figure className="sim-figure"><DroneSim labels={t.sim} /><figcaption>{p.simNote}</figcaption></figure>
               <div className="feature-text">
-                <Text p={p} codeLabel={t.ui.code} />
+                <Text p={p} codeLabel={t.ui.code} fold={t.ui} />
                 <figure><Media item={media[0]} label={p.caption} /><figcaption>{p.caption}</figcaption></figure>
               </div>
             </article>
